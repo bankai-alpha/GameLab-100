@@ -10,9 +10,8 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 #define BUTTON_LEFT   9
 #define BUTTON_RIGHT  6
 
-unsigned long lastPressTime = 0;   // Last time a button was pressed
-const unsigned long idleTime = 500; // ms to wait before returning to default
-bool showingDefault = true;
+int leftCount = 0;
+int rightCount = 0;
 
 void setup() {
   Serial.begin(9600);
@@ -25,47 +24,41 @@ void setup() {
   pinMode(BUTTON_LEFT, INPUT_PULLUP);
   pinMode(BUTTON_RIGHT, INPUT_PULLUP);
 
-  showDefaultMessage();
+  showCounts();
 }
 
 void loop() {
-  bool leftPressed = digitalRead(BUTTON_LEFT) == LOW;
-  bool rightPressed = digitalRead(BUTTON_RIGHT) == LOW;
+  bool leftState = digitalRead(BUTTON_LEFT);
+  bool rightState = digitalRead(BUTTON_RIGHT);
 
-  if (leftPressed) {
-    showButton("Left Button");
-    lastPressTime = millis();
-    showingDefault = false;
+  // Continuous increase while holding left button
+  if (leftState == LOW) {
+    leftCount++;
+    Serial.print("Left Count: ");
+    Serial.println(leftCount);
+    showCounts();
+    delay(200); // adjust speed of increment while holding
   }
-  else if (rightPressed) {
-    showButton("Right Button");
-    lastPressTime = millis();
-    showingDefault = false;
-  }
-  else {
-    // If no button is pressed and enough time passed, go back to default
-    if (!showingDefault && millis() - lastPressTime > idleTime) {
-      showDefaultMessage();
-      showingDefault = true;
-    }
+
+  // Continuous increase while holding right button
+  if (rightState == LOW) {
+    rightCount++;
+    Serial.print("Right Count: ");
+    Serial.println(rightCount);
+    showCounts();
+    delay(200); // adjust speed of increment while holding
   }
 }
 
-void showButton(const char *btnName) {
-  Serial.println(btnName);
+void showCounts() {
   display.clearDisplay();
   display.setTextSize(2);
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 0);
-  display.println(btnName);
-  display.display();
-}
-
-void showDefaultMessage() {
-  display.clearDisplay();
-  display.setTextSize(1);
-  display.setTextColor(SSD1306_WHITE);
-  display.setCursor(0, 0);
-  display.println("Press Left or Right");
+  display.print("Left: ");
+  display.println(leftCount);
+  display.setCursor(0, 30);
+  display.print("Right: ");
+  display.println(rightCount);
   display.display();
 }
